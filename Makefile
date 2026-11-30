@@ -176,14 +176,48 @@ docs-doctest:
 #
 # Narrow by construction: it flags a citation only when the cited migration
 # SEEDED rows (INSERT) that a higher-numbered migration later MUTATED
-# (UPDATE/DELETE). Schema drift -- a later ALTER -- is out of scope. Measured
-# at T68, that narrowing took the report from 363 findings across 141 files to
-# 45 across 34, while still catching both defects it was built from.
+# (UPDATE/DELETE). Schema drift -- a later ALTER -- is out of scope. That
+# narrowing cut the report by roughly a factor of eight -- 363 findings across
+# 141 files before it, measured at T68 -- while still catching both defects it
+# was built from.
+#
+# The post-narrowing figure that stood here (45 across 34) is deliberately
+# gone rather than corrected. It was accurate on F1's own branch and wrong
+# three merges later, because F2 added files that cite migrations: the run now
+# reports 49 across 33. A current count belongs in the run, not in a comment
+# beside it. Rule 12, on the comment that documents the tool whose own doc
+# comment made the same mistake.
 #
 # Tool in tools/stalecitations (covered by `make test-tools`), entry point
 # cmd/stalecitations (covered by `make test-cmd`). Added T68.
 stale-citations:
 	go run ./cmd/stalecitations
+
+# The standing answer to "which guards does this change ADD that no test
+# would miss?" A guard whose deletion nothing notices is not a guard; it is a
+# comment that happens to compile. 0007's waitlist reservation is the
+# incident -- dropped by 0012, unnoticed for seventeen migrations.
+#
+# DELIBERATELY NOT IN ci-checks. Every mutant costs a package test run, so
+# the cost scales with the change, not with the tree. Putting it in the gate
+# would add minutes to every CI run for an advisory report. Run it on a
+# branch before opening a PR, or wire it as its own CI job if that is wanted
+# later.
+#
+# ADVISORY: reports and exits 0. A surviving mutant is evidence that nothing
+# pins the guard -- not proof of a bug. Defensive checks the type system
+# already prevents, and error branches no test can provoke, survive
+# legitimately.
+#
+# IT MUTATES THE WORKING TREE, one file at a time, restoring each before the
+# next. Run it on a clean tree. The restore is deferred and tested, but a
+# killed process cannot run a defer, so `git status` is worth a glance after
+# an interrupted run.
+#
+# Tool in tools/mutationpin (covered by `make test-tools`), entry point
+# cmd/mutationpin (covered by `make test-cmd`). Added T68.
+mutation-pin:
+	go run ./cmd/mutationpin
 
 # Mints a local-development bearer token against the committed dev key
 # fixture in dev/auth/ (T14.9, issue #160), so an authenticated endpoint can
